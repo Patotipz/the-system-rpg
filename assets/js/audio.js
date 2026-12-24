@@ -170,7 +170,15 @@
       });
     }
   };
+  function play(name) {
+    if (!settings.sfx) return;
 
+    const sound = sounds[name];
+
+    if (typeof sound === "function") {
+      sound();
+    }
+  }
 
 // CINEMATIC DARK MELODY GENERATOR
 
