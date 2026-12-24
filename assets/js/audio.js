@@ -242,49 +242,51 @@ function startAmbient() {
     3
   );
 
-  // Original dark minor melody
+   // FANTASY RPG - MYSTICAL MELODY
   const melody = [
-    293.66, // D4
-    349.23, // F4
-    440.00, // A4
-    523.25, // C5
-    440.00, // A4
-    349.23, // F4
-    261.63, // C4
-    329.63, // E4
-    293.66, // D4
-    220.00  // A3
+    293.66, 349.23, 440.00, 587.33,
+    523.25, 440.00, 392.00, 349.23,
+    261.63, 329.63, 392.00, 523.25,
+    440.00, 392.00, 329.63, 293.66
+  ];
+
+  const noteDurations = [
+    1, 1, 1.5, 2,
+    1, 1, 1.5, 2,
+    1, 1, 1.5, 2,
+    1, 1, 1.5, 2
   ];
 
   function playMelodyNote() {
     if (!context || !settings.music) return;
 
-    const frequency = melody[
-      melodyStep % melody.length
-    ];
+    const index = melodyStep % melody.length;
+    const frequency = melody[index];
+    const duration = noteDurations[index];
 
     melodyStep++;
 
+    const now = ctx.currentTime;
+
+    // Magical bell / soft piano tone
     const note = ctx.createOscillator();
     const volume = ctx.createGain();
     const filter = ctx.createBiquadFilter();
-
-    const now = ctx.currentTime;
 
     note.type = "sine";
     note.frequency.value = frequency;
 
     filter.type = "lowpass";
-    filter.frequency.value = 1100;
+    filter.frequency.value = 1600;
 
     volume.gain.setValueAtTime(0.0001, now);
     volume.gain.exponentialRampToValueAtTime(
-      0.045,
-      now + 0.8
+      0.035,
+      now + 0.25
     );
     volume.gain.exponentialRampToValueAtTime(
       0.0001,
-      now + 3.2
+      now + 2.8 * duration
     );
 
     note.connect(filter);
@@ -292,9 +294,37 @@ function startAmbient() {
     volume.connect(masterMusic);
 
     note.start(now);
-    note.stop(now + 3.3);
+    note.stop(now + 3 * duration);
+
+    // Magical upper harmonic
+    const harmonic = ctx.createOscillator();
+    const harmonicGain = ctx.createGain();
+
+    harmonic.type = "sine";
+    harmonic.frequency.value = frequency * 2;
+
+    harmonicGain.gain.setValueAtTime(0.0001, now);
+    harmonicGain.gain.exponentialRampToValueAtTime(
+      0.008,
+      now + 0.3
+    );
+    harmonicGain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + 2.5 * duration
+    );
+
+    harmonic.connect(harmonicGain);
+    harmonicGain.connect(masterMusic);
+
+    harmonic.start(now);
+    harmonic.stop(now + 2.7 * duration);
   }
 
+  playMelodyNote();
+
+  melodyTimer = setInterval(() => {
+    playMelodyNote();
+  }, 2400);
   // Start with a gentle musical introduction
   playMelodyNote();
 
