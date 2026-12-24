@@ -171,14 +171,14 @@
     }
   };
   function play(name) {
-    if (!settings.sfx) return;
+  if (!settings.sfx) return;
 
-    const sound = sounds[name];
+  const sound = patterns[name];
 
-    if (typeof sound === "function") {
-      sound();
-    }
+  if (typeof sound === "function") {
+    sound();
   }
+}
 
 // CINEMATIC DARK MELODY GENERATOR
 
