@@ -171,87 +171,119 @@
     }
   };
 
-  // DARK AMBIENT GENERATOR
 
-  function startAmbient() {
-    const ctx = audioContext();
+// CINEMATIC DARK MELODY GENERATOR
 
-    if (!ctx || ambientNodes.length) return;
+let melodyTimer = null;
+let melodyStep = 0;
 
-    const low = ctx.createOscillator();
-    const high = ctx.createOscillator();
+function startAmbient() {
+  const ctx = audioContext();
 
-    const subGain = ctx.createGain();
-    const highGain = ctx.createGain();
+  if (!ctx || ambientNodes.length) return;
 
+  // Deep atmospheric pad
+  const pad = ctx.createOscillator();
+  const pad2 = ctx.createOscillator();
+  const padGain = ctx.createGain();
+  const padFilter = ctx.createBiquadFilter();
+
+  pad.type = "sine";
+  pad.frequency.value = 73.42; // D2
+
+  pad2.type = "triangle";
+  pad2.frequency.value = 110; // A2
+  pad2.detune.value = -5;
+
+  padGain.gain.value = 0.0001;
+
+  padFilter.type = "lowpass";
+  padFilter.frequency.value = 420;
+  padFilter.Q.value = 0.5;
+
+  pad.connect(padFilter);
+  pad2.connect(padFilter);
+  padFilter.connect(padGain);
+  padGain.connect(masterMusic);
+
+  pad.start();
+  pad2.start();
+
+  padGain.gain.setTargetAtTime(
+    0.12,
+    ctx.currentTime,
+    3
+  );
+
+  // Original dark minor melody
+  const melody = [
+    293.66, // D4
+    349.23, // F4
+    440.00, // A4
+    523.25, // C5
+    440.00, // A4
+    349.23, // F4
+    261.63, // C4
+    329.63, // E4
+    293.66, // D4
+    220.00  // A3
+  ];
+
+  function playMelodyNote() {
+    if (!context || !settings.music) return;
+
+    const frequency = melody[
+      melodyStep % melody.length
+    ];
+
+    melodyStep++;
+
+    const note = ctx.createOscillator();
+    const volume = ctx.createGain();
     const filter = ctx.createBiquadFilter();
 
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
+    const now = ctx.currentTime;
 
-    low.type = "sawtooth";
-    low.frequency.value = 48;
-
-    high.type = "sine";
-    high.frequency.value = 73.4;
+    note.type = "sine";
+    note.frequency.value = frequency;
 
     filter.type = "lowpass";
-    filter.frequency.value = 190;
-    filter.Q.value = 0.7;
+    filter.frequency.value = 1100;
 
-    subGain.gain.value = 0.22;
-    highGain.gain.value = 0.10;
-
-    lfo.type = "sine";
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 35;
-
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-
-    low.connect(subGain);
-    subGain.connect(filter);
-
-    high.connect(highGain);
-    highGain.connect(filter);
-
-    filter.connect(masterMusic);
-
-    low.start();
-    high.start();
-    lfo.start();
-
-    ambientNodes = [
-      low, high, lfo,
-      subGain, highGain, filter, lfoGain
-    ];
-  }
-
-  function updateGains() {
-    if (!context) return;
-
-    const now = context.currentTime;
-
-    masterSfx.gain.setTargetAtTime(
-      settings.sfx ? settings.sfxVolume : 0,
-      now,
-      0.08
+    volume.gain.setValueAtTime(0.0001, now);
+    volume.gain.exponentialRampToValueAtTime(
+      0.045,
+      now + 0.8
+    );
+    volume.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + 3.2
     );
 
-    masterMusic.gain.setTargetAtTime(
-      settings.music ? settings.musicVolume : 0,
-      now,
-      0.35
-    );
+    note.connect(filter);
+    filter.connect(volume);
+    volume.connect(masterMusic);
 
-    if (settings.music) startAmbient();
+    note.start(now);
+    note.stop(now + 3.3);
   }
 
-  function play(name) {
-    if (!started) return;
+  // Start with a gentle musical introduction
+  playMelodyNote();
 
-    (patterns[name] || patterns.notification)();
-  }
+  melodyTimer = setInterval(
+    playMelodyNote,
+    2400
+  );
+
+  ambientNodes = [
+    pad,
+    pad2,
+    padGain,
+    padFilter
+  ];
+}
+
 
   // AUDIO SETTINGS PANEL
 
