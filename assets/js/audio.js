@@ -30,7 +30,26 @@
   let masterMusic = null;
   let ambientNodes = [];
   let started = false;
+   
+function updateGains() {
+  if (!context || !masterSfx || !masterMusic) return;
 
+  masterSfx.gain.setTargetAtTime(
+    settings.sfx ? settings.sfxVolume : 0,
+    context.currentTime,
+    0.08
+  );
+
+  masterMusic.gain.setTargetAtTime(
+    settings.music ? settings.musicVolume : 0,
+    context.currentTime,
+    0.08
+  );
+
+  if (settings.music && ambientNodes.length === 0) {
+    startAmbient();
+  }
+}
   function save() {
     localStorage.setItem(
       "system-audio-settings",
